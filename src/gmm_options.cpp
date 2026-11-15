@@ -1,5 +1,6 @@
 #include "gmm_options.h"
 #include "zprefs.h"
+#include "zvideo.h"
 #include "constants.h"	//#75: DEFAULT_MAX_UNITS_PER_TEAM + UNIT_LIMIT bounds
 
 //defined in zobject.cpp
@@ -81,6 +82,13 @@ void GMMOptions::SetupLayout1()
 	AddWidget(&smooth_button);
 	next_y += GMMWBUTTON_HEIGHT + 1;
 
+	upscale_button.SetType(MMGENERIC_BUTTON);
+	upscale_button.SetText("Upscale: Linear");
+	upscale_button.SetCoords(GMM_SIDE_MARGIN, next_y);
+	upscale_button.SetDimensions(w - (GMM_SIDE_MARGIN * 2), GMMWBUTTON_HEIGHT);
+	AddWidget(&upscale_button);
+	next_y += GMMWBUTTON_HEIGHT + 1;
+
 	//#difficulty: cycles the bot AI difficulty (persisted, read live by the bot)
 	difficulty_button.SetType(MMGENERIC_BUTTON);
 	difficulty_button.SetText("Difficulty: Normal");
@@ -145,6 +153,14 @@ void GMMOptions::Process()
 	mouse_button.SetGreen(zod_classic_mouse);
 	smooth_button.SetText(zod_render_smoothing ? "Smoothing: On" : "Smoothing: Off");
 	smooth_button.SetGreen(zod_render_smoothing);
+
+	{
+		static const char *upscale_names[ZVIDEO_UPSCALE_MODES] = { "Integer", "Linear", "FSR" };
+		int mode = ZVideo_GetUpscale();
+		if(mode < 0 || mode >= ZVIDEO_UPSCALE_MODES) mode = ZVIDEO_UPSCALE_LINEAR;
+		upscale_button.SetText(string("Upscale: ") + upscale_names[mode]);
+		upscale_button.SetGreen(mode != ZVIDEO_UPSCALE_LINEAR);
+	}
 
 	{
 		int d = (zod_bot_difficulty >= 0 && zod_bot_difficulty < MAX_BOT_DIFFICULTY) ? zod_bot_difficulty : BOT_DIFF_NORMAL;
@@ -266,6 +282,14 @@ void GMMOptions::HandleWidgetEvent(int event_type, ZGMMWidget *event_widget)
 			//#75: cycle the max units per team (wraps at the top); takes effect next game
 			zod_max_units_per_team += UNIT_LIMIT_STEP;
 			if(zod_max_units_per_team > UNIT_LIMIT_MAX) zod_max_units_per_team = UNIT_LIMIT_MIN;
+			ZPrefs_Save();
+		}
+		else if(w_ref_id == upscale_button.GetRefID())
+		{
+			int next = (ZVideo_GetUpscale() + 1) % ZVIDEO_UPSCALE_MODES;
+			if(!ZVideo_SetUpscale(next) && next == ZVIDEO_UPSCALE_FSR)
+				ZVideo_SetUpscale((next + 1) % ZVIDEO_UPSCALE_MODES);
+			zod_upscale_mode = ZVideo_GetUpscale();
 			ZPrefs_Save();
 		}
 		else if(w_ref_id == smooth_button.GetRefID())

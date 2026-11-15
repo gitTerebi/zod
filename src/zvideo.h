@@ -40,6 +40,14 @@ bool ZVideo_GetGrab();
 // to window coordinates for the scaled framebuffer.
 void ZVideo_WarpMouse(int x, int y);
 
+enum zvideo_upscale_mode
+{
+    ZVIDEO_UPSCALE_INTEGER, ZVIDEO_UPSCALE_LINEAR, ZVIDEO_UPSCALE_FSR, ZVIDEO_UPSCALE_MODES
+};
+
+bool ZVideo_SetUpscale(int mode);
+int ZVideo_GetUpscale();
+
 // Rewrite a polled event's mouse coordinates from window space into logical
 // (render) space — call right after SDL_PollEvent so input lines up with the
 // scaled framebuffer (essential in letterboxed fullscreen). No-op at 1:1.

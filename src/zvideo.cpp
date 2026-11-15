@@ -1,6 +1,8 @@
 #include "zvideo.h"
 #include <SDL3_image/SDL_image.h>   // IMG_SavePNG for screenshots
 #include <stdlib.h>   // getenv/atoi, for the look-tuning env vars
+#include "zvideo_fsr.h"
+#include "zprefs.h"
 
 // Modern scaled-framebuffer rendering: the game draws to an off-screen surface
 // at its (low) logical resolution, and we GPU-scale that up to a large window
@@ -17,10 +19,89 @@ static int           g_logical_h      = 0;
 static int           g_scanlines      = 0;   // ZOD_SCANLINES: CRT-style overlay
 static int           g_scanline_alpha = 64;  // ZOD_SCANLINES value = darkness 0-255
 
+static int           g_upscale        = ZVIDEO_UPSCALE_LINEAR;
+static bool          g_fsr_active     = false;
+
 static void destroy_scaler()
 {
     if (g_frame_tex)     { SDL_DestroyTexture(g_frame_tex); g_frame_tex = NULL; }
     if (g_frame_surface) { SDL_DestroySurface(g_frame_surface); g_frame_surface = NULL; }
+}
+
+static void destroy_renderer()
+{
+    ZVideoFSR_Shutdown();
+    g_fsr_active = false;
+    if (g_frame_tex) { SDL_DestroyTexture(g_frame_tex); g_frame_tex = NULL; }
+    if (g_renderer)  { SDL_DestroyRenderer(g_renderer); g_renderer = NULL; }
+}
+
+static bool create_renderer(bool want_fsr)
+{
+    if (want_fsr)
+    {
+        SDL_SetHint(SDL_HINT_GPU_DRIVER, "direct3d12");
+        SDL_PropertiesID props = SDL_CreateProperties();
+        SDL_SetPointerProperty(props, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, g_window);
+        SDL_SetStringProperty(props, SDL_PROP_RENDERER_CREATE_NAME_STRING, "gpu");
+        SDL_SetBooleanProperty(props, SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN, true);
+        g_renderer = SDL_CreateRendererWithProperties(props);
+        SDL_DestroyProperties(props);
+        if (g_renderer && ZVideoFSR_Init(g_renderer))
+            g_fsr_active = true;
+        else if (g_renderer)
+        {
+            SDL_DestroyRenderer(g_renderer);
+            g_renderer = NULL;
+        }
+    }
+
+    if (!g_renderer) g_renderer = SDL_CreateRenderer(g_window, NULL);
+    if (!g_renderer) return false;
+
+    SDL_SetRenderVSync(g_renderer, 1);
+    return true;
+}
+
+static void setup_presentation()
+{
+    if (!g_renderer || g_logical_w <= 0 || g_logical_h <= 0) return;
+
+    if (!g_frame_tex)
+        g_frame_tex = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_ARGB8888,
+                                        SDL_TEXTUREACCESS_STREAMING, g_logical_w, g_logical_h);
+
+    const char *e_filter = getenv("ZOD_FILTER");
+    bool integer = g_upscale == ZVIDEO_UPSCALE_LINEAR && getenv("ZOD_INTEGER");
+    bool nearest = g_upscale != ZVIDEO_UPSCALE_LINEAR || (e_filter && e_filter[0] == '0');
+
+    SDL_SetRenderLogicalPresentation(g_renderer, g_logical_w, g_logical_h,
+        integer ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE : SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
+    if (g_frame_tex) SDL_SetTextureScaleMode(g_frame_tex, nearest ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+}
+
+bool ZVideo_SetUpscale(int mode)
+{
+    if (mode < 0 || mode >= ZVIDEO_UPSCALE_MODES) mode = ZVIDEO_UPSCALE_LINEAR;
+    g_upscale = mode;
+    if (!g_window) return true;
+
+    bool want_fsr = (mode == ZVIDEO_UPSCALE_FSR);
+    if (want_fsr != g_fsr_active || !g_renderer)
+    {
+        destroy_renderer();
+        if (!create_renderer(want_fsr)) return false;
+    }
+
+    if (want_fsr && !g_fsr_active) g_upscale = ZVIDEO_UPSCALE_LINEAR;
+    setup_presentation();
+    return g_upscale == mode;
+}
+
+int ZVideo_GetUpscale()
+{
+    return g_upscale;
 }
 
 bool ZVideo_GetDesktopSize(int &w, int &h)
@@ -65,7 +146,6 @@ SDL_Surface *ZVideo_SetMode(int w, int h, bool fullscreen)
     // ZOD_FILTER:    1 = linear/smooth (default), 0 = nearest/crisp
     // ZOD_INTEGER:   1 = force perfectly-even integer scaling (may add bars)
     // ZOD_SCANLINES: 0 = off (default), or 1-255 = CRT scanline darkness
-    const char *e_filter = getenv("ZOD_FILTER");   // applied per-texture below (SDL3)
     const char *e_scan = getenv("ZOD_SCANLINES");
     if (e_scan) { g_scanline_alpha = atoi(e_scan); g_scanlines = g_scanline_alpha > 0; }
 
@@ -92,9 +172,9 @@ SDL_Surface *ZVideo_SetMode(int w, int h, bool fullscreen)
         if (!g_window) return NULL;
         SDL_SetWindowPosition(g_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
-        g_renderer = SDL_CreateRenderer(g_window, NULL);
-        if (!g_renderer) return NULL;
-        SDL_SetRenderVSync(g_renderer, 1);
+        g_upscale = (zod_upscale_mode >= 0 && zod_upscale_mode < ZVIDEO_UPSCALE_MODES) ? zod_upscale_mode : ZVIDEO_UPSCALE_LINEAR;
+        if (!create_renderer(g_upscale == ZVIDEO_UPSCALE_FSR)) return NULL;
+        if (g_upscale == ZVIDEO_UPSCALE_FSR && !g_fsr_active) g_upscale = ZVIDEO_UPSCALE_LINEAR;
     }
     else
     {
@@ -108,17 +188,7 @@ SDL_Surface *ZVideo_SetMode(int w, int h, bool fullscreen)
         g_logical_w = w;
         g_logical_h = h;
 
-        // Aspect-correct (or integer) scaling; also maps mouse events into this space.
-        SDL_SetRenderLogicalPresentation(g_renderer, w, h,
-            getenv("ZOD_INTEGER") ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
-                                  : SDL_LOGICAL_PRESENTATION_LETTERBOX);
-        SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
-
-        g_frame_tex = SDL_CreateTexture(g_renderer, SDL_PIXELFORMAT_ARGB8888,
-                                        SDL_TEXTUREACCESS_STREAMING, w, h);
-        // SDL3 sets scale quality per-texture (SDL_HINT_RENDER_SCALE_QUALITY is gone).
-        SDL_SetTextureScaleMode(g_frame_tex,
-            (e_filter && e_filter[0] == '0') ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR);
+        setup_presentation();
 
         g_frame_surface = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_ARGB8888);
     }
@@ -131,8 +201,11 @@ void ZVideo_Present()
     if (!g_renderer || !g_frame_tex || !g_frame_surface) return;
 
     SDL_UpdateTexture(g_frame_tex, NULL, g_frame_surface->pixels, g_frame_surface->pitch);
-    SDL_RenderClear(g_renderer);
-    SDL_RenderTexture(g_renderer, g_frame_tex, NULL, NULL);
+    if (!g_fsr_active || !ZVideoFSR_Render(g_renderer, g_frame_tex, g_logical_w, g_logical_h))
+    {
+        SDL_RenderClear(g_renderer);
+        SDL_RenderTexture(g_renderer, g_frame_tex, NULL, NULL);
+    }
 
     // Optional CRT-style scanlines: a translucent dark line over every other
     // logical row (drawn in logical space, so it scales with the image).

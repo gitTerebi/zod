@@ -21,6 +21,7 @@ int ZPrefs_MusicVolume();
 int ZPrefs_SoundVolume(int base_volume, bool is_voice);
 extern double zod_game_speed;
 extern double zod_menu_scale;   //#196: UI scale for menus + resume bar
+extern int zod_upscale_mode;
 
 // Bot AI difficulty (an index into the profiles in zbot.cpp). NORMAL == the
 // original behavior, and is the default - so a regular campaign with no -D flag
