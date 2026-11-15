@@ -248,6 +248,18 @@ void ZVideo_WarpMouse(int x, int y)
         SDL_WarpMouseInWindow(g_window, (float)x, (float)y);
 }
 
+float ZVideo_GetCursorScale()
+{
+    SDL_FRect r;
+    if (!g_window || !g_renderer || g_logical_w <= 0) return 1.0f;
+    if (!SDL_GetRenderLogicalPresentationRect(g_renderer, &r) || r.w <= 0) return 1.0f;
+
+    float scale = r.w / (float)g_logical_w;
+    float density = SDL_GetWindowPixelDensity(g_window);
+    if (density > 0) scale /= density;
+    return scale;
+}
+
 void ZVideo_SetCaption(const char *title)
 {
     if (g_window && title) SDL_SetWindowTitle(g_window, title);

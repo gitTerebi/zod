@@ -1,7 +1,12 @@
 #include "cursor.h"
 #include "zteam.h"
+#include "zvideo.h"
 
 ZSDL_Surface ZCursor::cursor[MAX_CURSOR_TYPES][MAX_TEAM_TYPES][4];
+
+static SDL_Cursor *hw_cursor[MAX_CURSOR_TYPES][MAX_TEAM_TYPES][4];
+static SDL_Cursor *hw_active = NULL;
+static float hw_scale = 0;
 
 ZCursor::ZCursor(team_type owner_, cursor_type current_cursor_)
 {
@@ -198,6 +203,51 @@ void ZCursor::Render(ZMap &the_map, SDL_Surface *dest, int &x, int &y, bool rest
 
 		current_surface->BlitSurface(NULL, &to_rect);
 		//SDL_BlitSurface( current_surface, NULL, dest, &to_rect);
+	}
+}
+
+void ZCursor::ApplyHardware()
+{
+	SDL_Surface *base = current_surface ? current_surface->GetBaseSurface() : NULL;
+	if(!base) return;
+
+	float scale = ZVideo_GetCursorScale();
+	if(scale != hw_scale)
+	{
+		for(int c=0;c<MAX_CURSOR_TYPES;c++)
+			for(int t=0;t<MAX_TEAM_TYPES;t++)
+				for(int f=0;f<4;f++)
+					if(hw_cursor[c][t][f])
+					{
+						SDL_DestroyCursor(hw_cursor[c][t][f]);
+						hw_cursor[c][t][f] = NULL;
+					}
+		hw_scale = scale;
+		hw_active = NULL;
+	}
+
+	SDL_Cursor *&hw = hw_cursor[current_cursor][owner][cursor_i];
+	if(!hw)
+	{
+		int w = (int)(base->w * scale + 0.5f);
+		int h = (int)(base->h * scale + 0.5f);
+		if(w < 1) w = 1;
+		if(h < 1) h = 1;
+
+		SDL_Surface *scaled = SDL_ScaleSurface(base, w, h, SDL_SCALEMODE_NEAREST);
+		if(!scaled) return;
+
+		int hot = (current_cursor > CURSOR_C) ? (int)(8 * scale + 0.5f) : 0;
+		hw = SDL_CreateColorCursor(scaled, hot, hot);
+		SDL_DestroySurface(scaled);
+		if(!hw) return;
+	}
+
+	if(hw != hw_active)
+	{
+		SDL_SetCursor(hw);
+		SDL_ShowCursor();
+		hw_active = hw;
 	}
 }
 

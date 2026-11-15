@@ -1872,13 +1872,8 @@ void ZPlayer::RenderScreen()
 		if(show_match_summary) RenderMatchSummary();
 
 		//render cursor
-		if(!disable_zcursor) 
-		{
-			cursor.Render(zmap, screen, mouse_x, mouse_y);
-			//if(mouse_x > screen->w - (HUD_WIDTH + 16) || mouse_y > screen->h - (HUD_HEIGHT + 16))
-			if(mouse_x > init_w - (HUD_WIDTH + 16) || mouse_y > init_h - (HUD_HEIGHT + 16))
-				zhud.ReRenderAll();
-		}
+		if(!disable_zcursor)
+			cursor.ApplyHardware();
 
 		//place some sounds
 		PlayBuildingSounds();
@@ -1904,7 +1899,7 @@ void ZPlayer::RenderScreen()
 			RenderNews();
 
 			if(!disable_zcursor)
-				cursor.Render(zmap, screen, mouse_x, mouse_y);
+				cursor.ApplyHardware();
 		}
 	}
 

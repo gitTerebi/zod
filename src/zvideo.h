@@ -40,6 +40,8 @@ bool ZVideo_GetGrab();
 // to window coordinates for the scaled framebuffer.
 void ZVideo_WarpMouse(int x, int y);
 
+float ZVideo_GetCursorScale();
+
 enum zvideo_upscale_mode
 {
     ZVIDEO_UPSCALE_INTEGER, ZVIDEO_UPSCALE_LINEAR, ZVIDEO_UPSCALE_FSR, ZVIDEO_UPSCALE_MODES
