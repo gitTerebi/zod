@@ -1,5 +1,6 @@
 #include "zsound_engine.h"
 #include "common.h"
+#include "zprefs.h"
 
 using namespace COMMON;
 
@@ -43,6 +44,7 @@ ZSound::ZSound()
 	snd_chunk = NULL;
 	next_play_time = 0;
 	repeat_channel = -1;
+	is_voice = false;
 }
 
 void ZSound::LoadSound(string filename, int base_volume_, int volume_shift_, double play_time_shift_)
@@ -69,7 +71,7 @@ void ZSound::PlaySound()
 
 	//add some uniqueness to each sound (volume applied per-channel in SDL3_mixer)
 	int ch = ZSDL_PlayChannel(-1, snd_chunk, 0);
-	if(ch >= 0) ZAudio_SetChannelVolume(ch, base_volume + (rand() % volume_shift));
+	if(ch >= 0) ZAudio_SetChannelVolume(ch, ZPrefs_SoundVolume(base_volume + (rand() % volume_shift), is_voice));
 }
 
 void ZSound::RepeatSound()
@@ -93,7 +95,7 @@ void ZSound::RepeatSound()
 	repeat_channel = i;
 
 	ZSDL_PlayChannel(repeat_channel, snd_chunk, -1);
-	ZAudio_SetChannelVolume(repeat_channel, base_volume);
+	ZAudio_SetChannelVolume(repeat_channel, ZPrefs_SoundVolume(base_volume, is_voice));
 
 }
 
@@ -246,6 +248,19 @@ void ZSoundEngine::Init(ZMap *zmap_)
 	engine_sound[ITS_OVER_LOSE_SND].LoadSound("assets/sounds/ROB73.wav");
 	engine_sound[LETS_DO_IT1_START_SND].LoadSound("assets/sounds/ROB74.wav");
 	engine_sound[LETS_DO_IT2_START_SND].LoadSound("assets/sounds/ROB75.wav");
+
+	for(i=YES_SIR1_SND;i<MAX_ENGINE_SOUNDS;i++) engine_sound[i].is_voice = true;
+	for(i=0;i<MAX_COMP_LOSING_MESSAGES;i++) engine_sound[i+COMP_YOUR_LOSING_0].is_voice = true;
+	comp_vehicle.is_voice = true;
+	comp_robot.is_voice = true;
+	comp_gun.is_voice = true;
+	comp_starting_manufacture.is_voice = true;
+	comp_manufacturing_canceled.is_voice = true;
+	comp_starting_repair.is_voice = true;
+	comp_vehicle_repaired.is_voice = true;
+	comp_territory_lost.is_voice = true;
+	comp_radar_activated.is_voice = true;
+	comp_fort_under_attack.is_voice = true;
 
 	finished_init = true;
 }

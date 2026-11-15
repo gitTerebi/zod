@@ -21,7 +21,10 @@ private:
 	// art was never shipped, so the menu had no working volume/speed control
 	// (issue #41); buttons are the reliable control this fork ships
 	GMMWTextEntry name_entry;	//#246: editable player name (persisted)
-	GMMWButton volume_button;
+	GMMWSlider volume_slider;
+	GMMWSlider music_slider;
+	GMMWSlider sfx_slider;
+	GMMWSlider voice_slider;
 	GMMWButton speed_button;
 	GMMWButton mouse_button;
 	GMMWButton smooth_button;

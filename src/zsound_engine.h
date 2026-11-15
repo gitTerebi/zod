@@ -56,6 +56,7 @@ public:
 	int base_volume;
 	int volume_shift;
 	int repeat_channel;
+	bool is_voice;
 };
 
 class ZSoundEngine

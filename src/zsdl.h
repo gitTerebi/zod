@@ -17,12 +17,7 @@ using namespace std;
 
 enum sound_setting
 {
-	SOUND_0, SOUND_25, SOUND_50, SOUND_75, SOUND_100, MAX_SOUND_SETTINGS
-};
-
-const string sound_setting_string[MAX_SOUND_SETTINGS] = 
-{
-	"0%", "25%", "50%", "75%", "100%"
+	SOUND_0 = 0, SOUND_100 = 10, MAX_SOUND_SETTINGS
 };
 
 class SDL_RotoZoomSurface

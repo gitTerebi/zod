@@ -31,13 +31,32 @@ void GMMOptions::SetupLayout1()
 	AddWidget(&name_entry);
 	next_y += GMMWTEXTENTRY_HEIGHT + 7;
 
-	//volume and game speed: click cycles to the next setting; the button text
-	//shows the current value (refreshed each frame in Process from live state)
-	volume_button.SetType(MMGENERIC_BUTTON);
-	volume_button.SetText("Volume:");
-	volume_button.SetCoords(GMM_SIDE_MARGIN, next_y);
-	volume_button.SetDimensions(w - (GMM_SIDE_MARGIN * 2), GMMWBUTTON_HEIGHT);
-	AddWidget(&volume_button);
+	volume_slider.SetLabel("Volume");
+	volume_slider.SetMaxValue(MAX_SOUND_SETTINGS - 1);
+	volume_slider.SetCoords(GMM_SIDE_MARGIN, next_y);
+	volume_slider.SetDimensions(w - (GMM_SIDE_MARGIN * 2), GMMWBUTTON_HEIGHT);
+	AddWidget(&volume_slider);
+	next_y += GMMWBUTTON_HEIGHT + 1;
+
+	music_slider.SetLabel("Music");
+	music_slider.SetMaxValue(10);
+	music_slider.SetCoords(GMM_SIDE_MARGIN, next_y);
+	music_slider.SetDimensions(w - (GMM_SIDE_MARGIN * 2), GMMWBUTTON_HEIGHT);
+	AddWidget(&music_slider);
+	next_y += GMMWBUTTON_HEIGHT + 1;
+
+	sfx_slider.SetLabel("Effects");
+	sfx_slider.SetMaxValue(10);
+	sfx_slider.SetCoords(GMM_SIDE_MARGIN, next_y);
+	sfx_slider.SetDimensions(w - (GMM_SIDE_MARGIN * 2), GMMWBUTTON_HEIGHT);
+	AddWidget(&sfx_slider);
+	next_y += GMMWBUTTON_HEIGHT + 1;
+
+	voice_slider.SetLabel("Voices");
+	voice_slider.SetMaxValue(10);
+	voice_slider.SetCoords(GMM_SIDE_MARGIN, next_y);
+	voice_slider.SetDimensions(w - (GMM_SIDE_MARGIN * 2), GMMWBUTTON_HEIGHT);
+	AddWidget(&voice_slider);
 	next_y += GMMWBUTTON_HEIGHT + 1;
 
 	speed_button.SetType(MMGENERIC_BUTTON);
@@ -172,7 +191,10 @@ void GMMOptions::SetVolumeStatus()
 	if(si < 0) return;
 	if(si >= MAX_SOUND_SETTINGS) return;
 
-	volume_button.SetText("Volume: " + sound_setting_string[si]);
+	volume_slider.SetValue(si);
+	music_slider.SetValue(zod_music_volume);
+	sfx_slider.SetValue(zod_sfx_volume);
+	voice_slider.SetValue(zod_voice_volume);
 }
 
 void GMMOptions::HandleWidgetEvent(int event_type, ZGMMWidget *event_widget)
@@ -182,6 +204,22 @@ void GMMOptions::HandleWidgetEvent(int event_type, ZGMMWidget *event_widget)
 	if(!event_widget) return;
 
 	w_ref_id = event_widget->GetRefID();
+
+	if(w_ref_id == volume_slider.GetRefID())
+	{
+		gmm_flags.set_volume = true;
+		gmm_flags.set_volume_value = volume_slider.GetValue();
+		return;
+	}
+	else if(w_ref_id == music_slider.GetRefID() || w_ref_id == sfx_slider.GetRefID() || w_ref_id == voice_slider.GetRefID())
+	{
+		zod_music_volume = music_slider.GetValue();
+		zod_sfx_volume = sfx_slider.GetValue();
+		zod_voice_volume = voice_slider.GetValue();
+		ZAudio_SetMusicVolume(ZPrefs_MusicVolume());
+		ZPrefs_Save();
+		return;
+	}
 
 	switch(event_type)
 	{
@@ -248,14 +286,6 @@ void GMMOptions::HandleWidgetEvent(int event_type, ZGMMWidget *event_widget)
 			ZPrefs_Save();
 			SetRenderScale(zod_menu_scale);   //re-scale this open menu immediately
 		}
-		else if(w_ref_id == volume_button.GetRefID())
-		{
-			//cycle to the next volume setting (wraps round)
-			int si = sound_setting ? *sound_setting : 0;
-			si = (si + 1) % MAX_SOUND_SETTINGS;
-			gmm_flags.set_volume = true;
-			gmm_flags.set_volume_value = si;
-		}
 		else if(w_ref_id == speed_button.GetRefID())
 		{
 			//find the current speed, advance to the next (wraps round)
@@ -277,16 +307,7 @@ void GMMOptions::HandleWidgetEvent(int event_type, ZGMMWidget *event_widget)
 		{
 			int dir = (event_type == GMM_WHEELUP_EVENT) ? +1 : -1;
 
-			if(w_ref_id == volume_button.GetRefID())
-			{
-				int si = sound_setting ? *sound_setting : 0;
-				si += dir;
-				if(si < 0) si = 0;
-				if(si >= MAX_SOUND_SETTINGS) si = MAX_SOUND_SETTINGS - 1;
-				gmm_flags.set_volume = true;
-				gmm_flags.set_volume_value = si;
-			}
-			else if(w_ref_id == speed_button.GetRefID())
+			if(w_ref_id == speed_button.GetRefID())
 			{
 				int cur = MAX_GMMOPTIONS_SPEED_SETTINGS - 1;
 				for(int i=0;i<MAX_GMMOPTIONS_SPEED_SETTINGS;i++)

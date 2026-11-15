@@ -3364,13 +3364,7 @@ void ZPlayer::DoSplash()
 		if(splash_fade < 5)
 		{
 			ZMusicEngine::PlayPlanetMusic(zmap.GetMapBasics().terrain_type);
-			switch(sound_setting)
-			{
-			case SOUND_25: ZAudio_SetMusicVolume((80 / 4)); break;
-			case SOUND_50: ZAudio_SetMusicVolume((80 / 2)); break;
-			case SOUND_75: ZAudio_SetMusicVolume((80 * 3 / 4)); break;
-			case SOUND_100: ZAudio_SetMusicVolume((80)); break;
-			}
+			ZAudio_SetMusicVolume(ZPrefs_MusicVolume());
 		}
 			//if(music_on) zmap.PlayMusic();
 	}
@@ -5404,14 +5398,9 @@ void ZPlayer::SetNextSoundSetting()
 //so it can run silently at startup as well as from SetSoundSetting.
 void ZPlayer::ApplyVolume()
 {
-	switch(sound_setting)
-	{
-	case SOUND_0:   ZAudio_SetChannelVolume(-1, 0);         ZAudio_SetMusicVolume(0);        break;
-	case SOUND_25:  ZAudio_SetChannelVolume(-1, 128 / 4);   ZAudio_SetMusicVolume(80 / 4);   break;
-	case SOUND_50:  ZAudio_SetChannelVolume(-1, 128 / 2);   ZAudio_SetMusicVolume(80 / 2);   break;
-	case SOUND_75:  ZAudio_SetChannelVolume(-1, 128 * 3 / 4); ZAudio_SetMusicVolume(80 * 3 / 4); break;
-	case SOUND_100: ZAudio_SetChannelVolume(-1, 128);       ZAudio_SetMusicVolume(80);       break;
-	}
+	zod_volume_setting = sound_setting;
+	if(sound_setting == SOUND_0) ZAudio_SetChannelVolume(-1, 0);
+	ZAudio_SetMusicVolume(ZPrefs_MusicVolume());
 }
 
 void ZPlayer::SetSoundSetting(int sound_setting_)
@@ -5427,14 +5416,9 @@ void ZPlayer::SetSoundSetting(int sound_setting_)
 	zod_volume_setting = sound_setting;
 	ZPrefs_Save();
 
-	switch(sound_setting)
-	{
-	case SOUND_0:   AddNewsEntry("volume off"); break;
-	case SOUND_25:  AddNewsEntry("volume 25%"); break;
-	case SOUND_50:  AddNewsEntry("volume 50%"); break;
-	case SOUND_75:  AddNewsEntry("volume 75%"); break;
-	case SOUND_100: AddNewsEntry("volume full"); break;
-	}
+	char volume_news[32];
+	snprintf(volume_news, sizeof(volume_news), "volume %d%%", sound_setting * 10);
+	AddNewsEntry(volume_news);
 }
 
 void ZPlayer::AddSpaceBarEvent(SpaceBarEvent new_event)

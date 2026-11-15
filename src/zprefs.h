@@ -14,6 +14,11 @@ extern bool zod_classic_mouse;
 // Audio volume (a sound_setting index, 0..MAX_SOUND_SETTINGS-1) and game speed
 // multiplier, remembered across sessions so the Options menu values stick (#73).
 extern int zod_volume_setting;
+extern int zod_music_volume;
+extern int zod_sfx_volume;
+extern int zod_voice_volume;
+int ZPrefs_MusicVolume();
+int ZPrefs_SoundVolume(int base_volume, bool is_voice);
 extern double zod_game_speed;
 extern double zod_menu_scale;   //#196: UI scale for menus + resume bar
 

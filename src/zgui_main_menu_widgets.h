@@ -28,12 +28,12 @@ public:
 enum mmwidget_type
 {
 	MMUNKNOWN_WIDGET, MMBUTTON_WIDGET, MMLABEL_WIDGET,
-	MMLIST_WIDGET, MMRADIO_WIDGET, MMTEAM_COLOR_WIDGET, MMTEXTENTRY_WIDGET, MAX_MMWIDGETS
+	MMLIST_WIDGET, MMRADIO_WIDGET, MMTEAM_COLOR_WIDGET, MMTEXTENTRY_WIDGET, MMSLIDER_WIDGET, MAX_MMWIDGETS
 };
 
 const string mmwidget_type_string[MAX_MMWIDGETS] =
 {
-	"unknown", "button", "label", "list", "radio", "team_color", "text_entry"
+	"unknown", "button", "label", "list", "radio", "team_color", "text_entry", "slider"
 };
 
 class ZGMMWidget
@@ -200,6 +200,39 @@ private:
 	bool selected;
 	int max_text;
 	bool changed;
+};
+
+class GMMWSlider : public ZGMMWidget
+{
+public:
+	GMMWSlider();
+
+	void DoRender(ZMap &the_map, SDL_Surface *dest, int tx, int ty);
+
+	bool Click(int x_, int y_);
+	bool UnClick(int x_, int y_);
+	bool Motion(int x_, int y_);
+	bool WheelUpButton();
+	bool WheelDownButton();
+
+	void SetLabel(string label_) { label = label_; rerender = true; }
+	void SetMaxValue(int max_value_) { max_value = max_value_; rerender = true; }
+	void SetValue(int value_);
+	int GetValue() { return value; }
+private:
+	bool SetValueFromX(int x_);
+	void ApplyValue(int value_);
+	void MakeImages();
+
+	string label;
+	ZSDL_Surface bar_img;
+	ZSDL_Surface text_img;
+	bool rerender;
+
+	int value;
+	int max_value;
+	bool dragging;
+	bool hovered;
 };
 
 #define MMLIST_ENTRY_HEIGHT 13
