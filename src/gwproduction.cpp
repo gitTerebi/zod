@@ -42,6 +42,7 @@ GWProduction::GWProduction(ZTime *ztime_) : ZGuiWindow(ztime_)
 	health_percent = -1;
 	health_percent_img = NULL;
 	is_expanded = false;
+	anchor_x = anchor_y = 0;
 
 	//for defaults sake
 	SetType(GWPROD_FORT);
@@ -298,6 +299,8 @@ void GWProduction::DoRender(ZMap &the_map, SDL_Surface *dest)
 		return;
 	}
 
+	FitInView();
+
 	if(!is_expanded)
 		the_map.RenderZSurface(&base_img, x, y);
 	else
@@ -441,7 +444,39 @@ void GWProduction::SetCords(int center_x, int center_y)
 	if(x < 16) x = 16;
 	if(y < 16) y = 16;
 
+	anchor_x = x;
+	anchor_y = y;
+
 	full_selector.SetCenterCoords(center_x, center_y);
+}
+
+void GWProduction::FitInView()
+{
+	x = anchor_x;
+	y = anchor_y;
+
+	if(!zmap) return;
+
+	int sx, sy, vw, vh;
+	zmap->GetViewShiftFull(sx, sy, vw, vh);
+
+	double s = render_scale > 1.0 ? render_scale : 1.0;
+	int ex = (int)(width * (s - 1.0) / 2.0 + 0.5);
+	int ey = (int)(height * (s - 1.0) / 2.0 + 0.5);
+
+	if(x + width + ex > sx + vw) x = sx + vw - (width + ex);
+	if(y + height + ey > sy + vh) y = sy + vh - (height + ey);
+	if(x - ex < sx) x = sx + ex;
+	if(y - ey < sy) y = sy + ey;
+
+	double px = x + width / 2.0;
+	double py = y + height / 2.0;
+	int bx1 = (int)ceil(px + (sx - px) / s);
+	int by1 = (int)ceil(py + (sy - py) / s);
+	int bx2 = (int)floor(px + (sx + vw - px) / s);
+	int by2 = (int)floor(py + (sy + vh - py) / s);
+
+	full_selector.SetBounds(bx1, by1, bx2 - bx1, by2 - by1);
 }
 
 void GWProduction::SetType(int type_)

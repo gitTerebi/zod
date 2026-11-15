@@ -48,6 +48,7 @@ public:
 	void SetBuildingType(int building_type_) { building_type = building_type_; }
 	void SetCoords(int x_, int y_) { x=x_; y=y_; }
 	void SetCenterCoords(int cx_, int cy_) { cx=cx_; cy=cy_; }
+	void SetBounds(int bx_, int by_, int bw_, int bh_) { bx=bx_; by=by_; bw=bw_; bh=bh_; has_bounds=true; }
 	void SetUnitSelectorRefID(int us_ref_id_) { us_ref_id = us_ref_id_; }
 	void SetActive(bool is_active_) { is_active = is_active_; }
 	void ClearSelected() { sot = 0; soid = 0; object_selected = false; }
@@ -91,6 +92,8 @@ private:
 	int cx,cy;
 	int x,y;
 	int w,h;
+	int bx,by,bw,bh;
+	bool has_bounds;
 	int building_type;
 	int us_ref_id;
 	bool is_active;
@@ -236,6 +239,7 @@ class GWProduction : public ZGuiWindow
 		void DoQueueButton();
 		void DoCancelQueueItem(int i);
 		void LoadFullSelector(int us_ref_id);
+		void FitInView();
 
 		static ZSDL_Surface base_img;
 		static ZSDL_Surface base_expanded_img;
@@ -258,6 +262,7 @@ class GWProduction : public ZGuiWindow
 		GWPFullUnitSelector full_selector;
 
 		int is_expanded;
+		int anchor_x, anchor_y;
 
 		int type;
 		int building_type;

@@ -47,6 +47,8 @@ GWPFullUnitSelector::GWPFullUnitSelector()
 	building_obj = NULL;
 	buildlist = NULL;
 	x=y=w=h=0;
+	bx=by=bw=bh=0;
+	has_bounds = false;
 	lists_building_type = -1;
 	lists_building_level = -1;
 	us_ref_id = -1;
@@ -96,6 +98,14 @@ void GWPFullUnitSelector::CalculateXY()
 
 	if(x < 16) x = 16;
 	if(y < 16) y = 16;
+
+	if(has_bounds)
+	{
+		if(x + w > bx + bw) x = bx + bw - w;
+		if(y + h > by + bh) y = by + bh - h;
+		if(x < bx) x = bx;
+		if(y < by) y = by;
+	}
 }
 
 void GWPFullUnitSelector::DoRender(ZMap &the_map, SDL_Surface *dest, int shift_x, int shift_y)
