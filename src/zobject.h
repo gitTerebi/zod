@@ -23,6 +23,7 @@ extern bool zod_render_smoothing;
 #include "zteam.h"
 #include "ztime.h"
 #include "zolists.h"
+#include "zquicksave.h"
 
 //effects
 #include "ebullet.h"
@@ -503,6 +504,11 @@ class ZObject
 		double SpeedOffsetPercent();
 		double SpeedOffsetPercentInv() { return 1.0 / SpeedOffsetPercent(); }
 		
+
+		virtual void SaveState(ZSaveWriter &w, double now);
+		virtual void LoadState(ZSaveReader &r, double now);
+		void SaveCooldowns(ZSaveWriter &w, double now);
+		void LoadCooldowns(ZSaveReader &r, double now);
 
 		//server only stuff
 		virtual int ProcessServer(ZMap &tmap, ZOLists &ols);//vector<ZObject*> &object_list);

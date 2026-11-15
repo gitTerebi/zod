@@ -25,6 +25,9 @@ void ZPlayer::SetupEHandler()
 	ehandler.AddFunction(TCP_EVENT, END_GAME, end_game_event);
 	ehandler.AddFunction(TCP_EVENT, RETURN_TO_MENU, return_to_menu_event);	//#136
 	ehandler.AddFunction(TCP_EVENT, RESET_GAME, reset_game_event);
+	ehandler.AddFunction(TCP_EVENT, SET_CAMERA, set_camera_event);
+	ehandler.AddFunction(TCP_EVENT, SET_MATCH_STATS, set_match_stats_event);
+	ehandler.AddFunction(TCP_EVENT, REPLAY_MISSILE, replay_missile_event);
 	ehandler.AddFunction(TCP_EVENT, FIRE_MISSILE, fire_object_missile_event);
 	ehandler.AddFunction(TCP_EVENT, DESTROY_OBJECT, destroy_object_event);
 	ehandler.AddFunction(TCP_EVENT, SET_BUILDING_STATE, set_building_state_event);
@@ -730,6 +733,23 @@ void ZPlayer::keydown_event(ZPlayer *p, char *data, int size, int dummy)
 		case SDLK_F3:
 			p->SendVotePass();
 			break;
+		case SDLK_F5:
+			{
+				char cam[20];
+				int shift_x, shift_y;
+
+				p->zmap.GetViewShift(shift_x, shift_y);
+				PacketSetInt(cam, 0, shift_x);
+				PacketSetInt(cam, 4, shift_y);
+				PacketSetInt(cam, 8, p->match_enemies_killed);
+				PacketSetInt(cam, 12, p->match_units_lost);
+				PacketSetInt(cam, 16, (int)((p->ztime.ztime - p->match_start_time) * 1000));
+				p->client_socket.SendMessage(QUICK_SAVE, cam, sizeof(cam));
+			}
+			break;
+		case SDLK_F9:
+			p->client_socket.SendMessage(QUICK_LOAD, NULL, 0);
+			break;
 		case SDLK_F12:
 			//diagnostics: append selected units' state to zod_diag.log (bug reports)
 			p->DumpDiagnostics();
@@ -846,6 +866,11 @@ void ZPlayer::store_map_event(ZPlayer *p, char *data, int size, int dummy)
 		//zoom in if this map is narrower/shorter than the view (no black edge)
 		p->AutoZoomToFillMap();
 
+		p->ApplyPendingCamera();
+
+		p->match_start_time = p->ztime.ztime - p->match_elapsed_restore;
+		p->match_elapsed_restore = 0;
+
 		if(p->graphics_loaded)
 			ZMusicEngine::PlayPlanetMusic(p->zmap.GetMapBasics().terrain_type);
 	}
@@ -875,6 +900,8 @@ void ZPlayer::add_new_object_event(ZPlayer *p, char *data, int size, int dummy)
 		{
 			p->fort_ref_id = obj->GetRefID();
 			p->FocusCameraToFort();
+			p->ApplyPendingCamera();
+			p->pending_camera = false;
 		}
 
 		//if(ot == MAP_ITEM_OBJECT && oid == ROCK_ITEM) ORock::SetupRockRenders(p->zmap, p->object_list);
@@ -1141,7 +1168,7 @@ void ZPlayer::end_game_event(ZPlayer *p, char *data, int size, int dummy)
 		}
 
 		p->match_won = have_units;
-		p->match_duration = p->ztime.ztime;
+		p->match_duration = p->ztime.ztime - p->match_start_time;
 		p->BuildMatchSummary();
 
 		//#120/#180: don't pop the summary over the explosions. Wait until every
@@ -1158,6 +1185,41 @@ void ZPlayer::end_game_event(ZPlayer *p, char *data, int size, int dummy)
 void ZPlayer::reset_game_event(ZPlayer *p, char *data, int size, int dummy)
 {
 	p->ProcessResetGame();
+}
+
+void ZPlayer::set_camera_event(ZPlayer *p, char *data, int size, int dummy)
+{
+	if(size != 8) return;
+
+	p->pending_camera_x = PacketGetInt(data, 0);
+	p->pending_camera_y = PacketGetInt(data, 4);
+	p->pending_camera = true;
+	p->ApplyPendingCamera();
+}
+
+void ZPlayer::set_match_stats_event(ZPlayer *p, char *data, int size, int dummy)
+{
+	if(size != 12) return;
+
+	p->match_enemies_killed = PacketGetInt(data, 0);
+	p->match_units_lost = PacketGetInt(data, 4);
+	p->match_elapsed_restore = PacketGetInt(data, 8) / 1000.0;
+}
+
+void ZPlayer::replay_missile_event(ZPlayer *p, char *data, int size, int dummy)
+{
+	if(size != 16) return;
+
+	fire_missile_packet pi;
+	pi.ref_id = PacketGetInt(data, 0);
+	pi.x = PacketGetInt(data, 4);
+	pi.y = PacketGetInt(data, 8);
+
+	ZEffect::SetReplayRemaining(PacketGetInt(data, 12) / 1000.0);
+	ZSoundEngine::SetRestrictedMuted(true);
+	p->ProcessFireMissile((char*)&pi, sizeof(pi));
+	ZSoundEngine::SetRestrictedMuted(false);
+	ZEffect::SetReplayRemaining(-1);
 }
 
 void ZPlayer::fire_object_missile_event(ZPlayer *p, char *data, int size, int dummy)

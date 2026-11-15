@@ -30,8 +30,8 @@ ELightRocket::ELightRocket(ZTime *ztime_, int start_x, int start_y, int dest_x, 
 	udx = dx / mag;
 	udy = dy / mag;
 
-	init_time = the_time;
-	last_smoke_time = init_time;
+	init_time = ReplayInitTime(the_time, mag / bullet_speed);
+	last_smoke_time = the_time;
 	final_time = init_time + (mag / bullet_speed);
 
 	dx /= (final_time - init_time);
@@ -53,7 +53,7 @@ ELightRocket::ELightRocket(ZTime *ztime_, int start_x, int start_y, int dest_x, 
 	ey = dest_y;
 
 	//dont like putting this in a constructor but why not
-	if(effect_list) effect_list->push_back((ZEffect*)(new ELightInitFire(ztime, start_x, start_y)));
+	if(effect_list && !Replaying()) effect_list->push_back((ZEffect*)(new ELightInitFire(ztime, start_x, start_y)));
 }
 
 void ELightRocket::Init()

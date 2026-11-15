@@ -1029,6 +1029,44 @@ void ZObject::SetDirection(int direction_)
 	direction = direction_;
 }
 
+void ZObject::SaveState(ZSaveWriter &w, double now)
+{
+	w.PutInt(direction);
+	w.PutBool(do_auto_repair);
+	w.PutDouble(next_auto_repair_time - now);
+	w.PutDouble(stamina);
+}
+
+void ZObject::LoadState(ZSaveReader &r, double now)
+{
+	direction = r.GetInt();
+	do_auto_repair = r.GetBool();
+	next_auto_repair_time = now + r.GetDouble();
+	stamina = r.GetDouble();
+}
+
+void ZObject::SaveCooldowns(ZSaveWriter &w, double now)
+{
+	w.PutDouble(next_damage_time - now);
+	w.PutDouble(next_attack_time - now);
+	w.PutInt((int)driver_info.size());
+	for(int i=0;i<(int)driver_info.size();i++)
+		w.PutDouble(driver_info[i].next_attack_time - now);
+}
+
+void ZObject::LoadCooldowns(ZSaveReader &r, double now)
+{
+	next_damage_time = now + r.GetDouble();
+	next_attack_time = now + r.GetDouble();
+	int n = r.GetInt();
+	if(!r.CountOk(n, sizeof(double))) return;
+	for(int i=0;i<n;i++)
+	{
+		double t = now + r.GetDouble();
+		if(i < (int)driver_info.size()) driver_info[i].next_attack_time = t;
+	}
+}
+
 void ZObject::SetCords(int x_, int y_)
 {
 	int &x = loc.x;

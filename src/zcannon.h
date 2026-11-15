@@ -16,7 +16,9 @@ class ZCannon : public ZObject
 		virtual bool CanSetWaypoints()  { return true; }
 		void SetEjectableCannon(bool ejectable_);
 		virtual bool CanBeSniped();
-		
+		virtual void SaveState(ZSaveWriter &w, double now);
+		virtual void LoadState(ZSaveReader &r, double now);
+
 	protected:
 		
 		static ZSDL_Surface init_place[3];

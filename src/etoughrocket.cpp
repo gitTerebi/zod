@@ -28,8 +28,8 @@ EToughRocket::EToughRocket(ZTime *ztime_, int start_x, int start_y, int dest_x, 
 	udx = dx / mag;
 	udy = dy / mag;
 
-	init_time = the_time;
-	last_smoke_time = init_time;
+	init_time = ReplayInitTime(the_time, mag / bullet_speed);
+	last_smoke_time = the_time;
 	final_time = init_time + (mag / bullet_speed);
 
 	dx /= (final_time - init_time);

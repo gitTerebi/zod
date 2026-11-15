@@ -50,6 +50,8 @@ void ZServer::SetupEHandler()
 	ehandler.AddFunction(TCP_EVENT, RESET_MAP, reset_map_event);
 	ehandler.AddFunction(TCP_EVENT, REQUEST_VERSION, request_version_event);
 	ehandler.AddFunction(TCP_EVENT, CONTINUE_AFTER_END, continue_after_end_event);	//#120
+	ehandler.AddFunction(TCP_EVENT, QUICK_SAVE, quick_save_event);
+	ehandler.AddFunction(TCP_EVENT, QUICK_LOAD, quick_load_event);
 
 	ehandler.AddFunction(OTHER_EVENT, CONNECT_EVENT, connect_event);
 	ehandler.AddFunction(OTHER_EVENT, DISCONNECT_EVENT, disconnect_event);
@@ -247,6 +249,8 @@ void ZServer::send_object_list_event(ZServer *p, char *data, int size, int playe
 		//send rally points
 		p->RelayObjectRallyPoints(*i, player);
 	}
+
+	p->SendQuickLoadMissiles(player);
 }
 
 void ZServer::send_zone_info_list_event(ZServer *p, char *data, int size, int player)
@@ -1256,6 +1260,16 @@ void ZServer::continue_after_end_event(ZServer *p, char *data, int size, int pla
 {
 	if(p->do_reset_game)
 		p->next_reset_game_time = current_time();
+}
+
+void ZServer::quick_save_event(ZServer *p, char *data, int size, int player)
+{
+	p->QuickSave(player, data, size);
+}
+
+void ZServer::quick_load_event(ZServer *p, char *data, int size, int player)
+{
+	p->QuickLoad(player);
 }
 
 void ZServer::select_map_event(ZServer *p, char *data, int size, int player)

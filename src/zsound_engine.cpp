@@ -5,6 +5,7 @@
 using namespace COMMON;
 
 bool ZSoundEngine::finished_init = false;
+bool ZSoundEngine::restricted_muted = false;
 ZMap *ZSoundEngine::zmap = NULL;
 ZSound ZSoundEngine::engine_sound[MAX_ENGINE_SOUNDS];
 
@@ -299,6 +300,7 @@ void ZSoundEngine::PlayWavRestricted(int snd, int x, int y, int w, int h)
 {
 	if(!finished_init) return;
 	if(!zmap) return;
+	if(restricted_muted) return;
 
 	//a check before we play
 	if(!zmap->WithinView(x,y,w,h)) return;

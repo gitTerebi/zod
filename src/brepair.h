@@ -27,6 +27,8 @@ class BRepair : public ZBuilding
 		void CreateRepairAnimData(char *&data, int &size, bool play_sound = true);
 		void DoRepairBuildingAnim(bool on_, double remaining_time_);
 		bool RepairUnit(double &the_time, unsigned char &ot, unsigned char &oid, int &driver_type_, vector<driver_info_s> &driver_info_, vector<waypoint> &rwaypoint_list_);
+		virtual void SaveState(ZSaveWriter &w, double now);
+		virtual void LoadState(ZSaveReader &r, double now);
 	private:
 		static ZSDL_Surface base[MAX_PLANET_TYPES][MAX_TEAM_TYPES];
 		static ZSDL_Surface base_destroyed[MAX_PLANET_TYPES];

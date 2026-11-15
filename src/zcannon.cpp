@@ -73,3 +73,15 @@ void ZCannon::SetEjectableCannon(bool ejectable_)
 {
 	ejectable = ejectable_;
 }
+
+void ZCannon::SaveState(ZSaveWriter &w, double now)
+{
+	ZObject::SaveState(w, now);
+	w.PutBool(ejectable);
+}
+
+void ZCannon::LoadState(ZSaveReader &r, double now)
+{
+	ZObject::LoadState(r, now);
+	ejectable = r.GetBool();
+}

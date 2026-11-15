@@ -199,6 +199,8 @@ ZPlayer::ZPlayer() : ZClient()
 	loaded_percent = 0;
 	show_chat_history = false;
 	fort_ref_id = -1;
+	pending_camera = false;
+	pending_camera_x = pending_camera_y = 0;
 	connect_attempt_time = 0;
 	server_response_seen = false;
 	server_silence_warned = false;
@@ -257,6 +259,8 @@ void ZPlayer::ResetMatchStats()
 	summary_continue_sent = false;
 	match_won = false;
 	match_duration = 0;
+	match_start_time = ztime.ztime;
+	match_elapsed_restore = 0;
 	match_enemies_killed = 0;
 	match_units_lost = 0;
 	summary_line_count = 0;
@@ -535,6 +539,7 @@ void ZPlayer::ProcessResetGame()
 {
 	//unset this
 	fort_ref_id = -1;
+	pending_camera = false;
 
 	//#88: the next map is loading - drop the summary and zero the tally so the
 	//new match starts from a clean slate
@@ -2331,6 +2336,14 @@ void ZPlayer::RandomlySelectUnitType(int type)
 		the_choice->GetCenterCords(ox, oy);
 		FocusCameraTo(ox, oy);
 	}
+}
+
+void ZPlayer::ApplyPendingCamera()
+{
+	if(!pending_camera || !zmap.Loaded()) return;
+
+	zmap.SetViewShift(pending_camera_x, pending_camera_y);
+	do_focus_to = false;
 }
 
 void ZPlayer::FocusCameraToFort()

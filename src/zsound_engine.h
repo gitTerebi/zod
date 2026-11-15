@@ -69,9 +69,11 @@ class ZSoundEngine
 		static void PlayWavRestricted(int snd, int x, int y, int w = 0, int h = 0);
 		static void RepeatWav(int snd);
 		static void StopRepeatWav(int snd);
+		static void SetRestrictedMuted(bool muted) { restricted_muted = muted; }
 		
 	private:
 		static bool finished_init;
+		static bool restricted_muted;
 		static ZMap *zmap;
 		static ZSound engine_sound[MAX_ENGINE_SOUNDS];
 

@@ -545,7 +545,40 @@ void BRepair::DoRepairBuildingAnim(bool on_, double remaining_time_)
 	}
 }
 
-bool BRepair::RepairUnit(double &the_time, unsigned char &ot, unsigned char &oid, int &driver_type_, vector<driver_info_s> &driver_info_, vector<waypoint> &rwaypoint_list_)
+void BRepair::SaveState(ZSaveWriter &w, double now)
+{
+	ZBuilding::SaveState(w, now);
+
+	w.PutBool(repairing_unit);
+	w.PutDouble(repair_time - now);
+	w.PutChar(rot);
+	w.PutChar(roid);
+	w.PutInt((int)rwaypoint_list.size());
+	for(int i=0;i<(int)rwaypoint_list.size();i++)
+		w.PutBytes(&rwaypoint_list[i], sizeof(waypoint));
+}
+
+void BRepair::LoadState(ZSaveReader &r, double now)
+{
+	ZBuilding::LoadState(r, now);
+
+	repairing_unit = r.GetBool();
+	repair_time = now + r.GetDouble();
+	rot = r.GetChar();
+	roid = r.GetChar();
+
+	rwaypoint_list.clear();
+	int n = r.GetInt();
+	if(r.CountOk(n, sizeof(waypoint)))
+		for(int i=0;i<n;i++)
+		{
+			waypoint wp;
+			r.GetBytes(&wp, sizeof(waypoint));
+			rwaypoint_list.push_back(wp);
+		}
+}
+
+bool BRepair::RepairUnit(double &the_time,unsigned char &ot, unsigned char &oid, int &driver_type_, vector<driver_info_s> &driver_info_, vector<waypoint> &rwaypoint_list_)
 {
 	if(!repairing_unit) return false;
 	if(the_time < repair_time) return false;

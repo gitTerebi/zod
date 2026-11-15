@@ -32,8 +32,8 @@ EMissileCRockets::EMissileCRockets(ZTime *ztime_, int start_x, int start_y, int 
 	//right_x_shift = udy * -8;
 	//right_y_shift = udx * 8;
 
-	init_time = the_time;
-	last_smoke_time = init_time;
+	init_time = ReplayInitTime(the_time, mag / bullet_speed);
+	last_smoke_time = the_time;
 	final_time = init_time + (mag / bullet_speed);
 
 	dx /= (final_time - init_time);

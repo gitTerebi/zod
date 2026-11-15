@@ -567,6 +567,57 @@ void ZBuilding::SetLevel(int level_)
 	level = level_;
 }
 
+void ZBuilding::SaveState(ZSaveWriter &w, double now)
+{
+	ZObject::SaveState(w, now);
+
+	w.PutInt(build_state);
+	w.PutChar(bot);
+	w.PutChar(boid);
+	w.PutDouble(binit_time - now);
+	w.PutDouble(bfinal_time - now);
+
+	w.PutInt((int)built_cannon_list.size());
+	for(int i=0;i<(int)built_cannon_list.size();i++)
+		w.PutChar(built_cannon_list[i]);
+
+	w.PutInt((int)queue_list.size());
+	for(int i=0;i<(int)queue_list.size();i++)
+	{
+		w.PutChar(queue_list[i].ot);
+		w.PutChar(queue_list[i].oid);
+	}
+}
+
+void ZBuilding::LoadState(ZSaveReader &r, double now)
+{
+	ZObject::LoadState(r, now);
+
+	build_state = r.GetInt();
+	bot = r.GetChar();
+	boid = r.GetChar();
+	binit_time = now + r.GetDouble();
+	bfinal_time = now + r.GetDouble();
+
+	if(build_state < 0 || build_state >= MAX_BUILDING_STATES) build_state = BUILDING_SELECT;
+
+	built_cannon_list.clear();
+	int n = r.GetInt();
+	if(r.CountOk(n, 1))
+		for(int i=0;i<n;i++)
+			built_cannon_list.push_back(r.GetChar());
+
+	queue_list.clear();
+	n = r.GetInt();
+	if(r.CountOk(n, 2))
+		for(int i=0;i<n && i<MAX_QUEUE_ITEMS;i++)
+		{
+			unsigned char ot = r.GetChar();
+			unsigned char oid = r.GetChar();
+			queue_list.push_back(ZBProductionUnit(ot, oid));
+		}
+}
+
 void ZBuilding::DoDeathEffect(bool do_fire_death, bool do_missile_death)
 {
 	do_base_rerender = true;

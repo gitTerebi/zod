@@ -323,6 +323,9 @@ class ZPlayer : public ZClient
 		static void end_game_event(ZPlayer *p, char *data, int size, int dummy);
 		static void return_to_menu_event(ZPlayer *p, char *data, int size, int dummy);	//#136
 		static void reset_game_event(ZPlayer *p, char *data, int size, int dummy);
+		static void set_camera_event(ZPlayer *p, char *data, int size, int dummy);
+		static void set_match_stats_event(ZPlayer *p, char *data, int size, int dummy);
+		static void replay_missile_event(ZPlayer *p, char *data, int size, int dummy);
 		static void fire_object_missile_event(ZPlayer *p, char *data, int size, int dummy);
 		static void destroy_object_event(ZPlayer *p, char *data, int size, int dummy);
 		static void set_building_state_event(ZPlayer *p, char *data, int size, int dummy);
@@ -454,6 +457,9 @@ class ZPlayer : public ZClient
 		string login_name;
 		string login_password;
 		int fort_ref_id;
+		bool pending_camera;
+		int pending_camera_x, pending_camera_y;
+		void ApplyPendingCamera();
 		int sound_setting;
 
 		//#88: post-match summary shown during the server's end-of-game pause.
@@ -468,6 +474,8 @@ class ZPlayer : public ZClient
 		bool summary_continue_sent;
 		bool match_won;
 		double match_duration;
+		double match_start_time;
+		double match_elapsed_restore;
 		int match_enemies_killed;
 		int match_units_lost;
 		int summary_line_count;

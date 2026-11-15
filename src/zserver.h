@@ -79,6 +79,12 @@ class ZServer : public ZCore
 		bool InGameCommandsBlocked() { return ztime.IsPaused(); }
 		void LoadNextMap(string map_name = "");
 		void ResetGame();
+		string QuickSavePath(int slot);
+		int QuickSaveCounter(int slot);
+		void QuickSave(int player, const char *cam_data, int cam_size);
+		void QuickLoad(int player);
+		bool QuickLoadFromData(int player, const char *data, int size);
+		void SendQuickLoadMissiles(int player);
 		vector<ZObject*>::iterator DeleteObject(vector<ZObject*>::iterator obj);
 		void ProcessMissiles();
 		void ProcessMissileDamage(damage_missile &the_missile);
@@ -306,6 +312,8 @@ class ZServer : public ZCore
 		static void reset_map_event(ZServer *p, char *data, int size, int player);
 		static void request_version_event(ZServer *p, char *data, int size, int player);
 		static void continue_after_end_event(ZServer *p, char *data, int size, int player);	//#120
+		static void quick_save_event(ZServer *p, char *data, int size, int player);
+		static void quick_load_event(ZServer *p, char *data, int size, int player);
 };
 
 #endif

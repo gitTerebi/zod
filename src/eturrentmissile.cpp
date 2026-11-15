@@ -40,7 +40,7 @@ ETurrentMissile::ETurrentMissile(ZTime *ztime_, int start_x, int start_y, int de
 	dy = dest_y - start_y;
 	mag = sqrt((dx * dx) + (dy * dy));
 
-	init_time = the_time;
+	init_time = ReplayInitTime(the_time, offset_time);
 	final_time = init_time + offset_time;
 
 	dx /= offset_time;
@@ -54,7 +54,7 @@ ETurrentMissile::ETurrentMissile(ZTime *ztime_, int start_x, int start_y, int de
 
 	radius = 40;
 
-	next_render_time = init_time + 0.1;
+	next_render_time = the_time + 0.1;
 	render_i = 0;
 
 	angle = 0;

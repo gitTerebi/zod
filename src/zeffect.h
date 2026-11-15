@@ -40,6 +40,8 @@ class ZEffect
 		static void SetEffectList(vector<ZEffect*> *effect_list_);
 		static void SetSettings(ZSettings *zsettings_);
 		static void SetMap(ZMap *zmap_) { zmap = zmap_; }
+		static void SetReplayRemaining(double remaining) { replay_remaining = remaining; }
+		static bool Replaying() { return replay_remaining >= 0; }
 
 		virtual void Process();
 		virtual void DoPreRender(ZMap &the_map, SDL_Surface *dest) {}
@@ -53,6 +55,8 @@ class ZEffect
 		static ZSettings default_settings;
 		static vector<ZEffect*> *effect_list;
 		static ZMap *zmap;
+		static double replay_remaining;
+		static double ReplayInitTime(double now, double flight);
 		ZTime *ztime;
 
 		effect_flags eflags;

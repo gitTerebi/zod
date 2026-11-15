@@ -71,6 +71,8 @@ class ZBuilding : public ZObject
 		void CreateBuildingQueueData(char *&data, int &size);
 		void ProcessBuildingQueueData(char *data, int size);
 		vector<ZBProductionUnit> &GetQueueList() { return queue_list; }
+		virtual void SaveState(ZSaveWriter &w, double now);
+		virtual void LoadState(ZSaveReader &r, double now);
 	protected:
 		void ResetShowTime(int new_time);
 
