@@ -395,7 +395,7 @@ bool GWPUnitSelector::UnClick(int x_, int y_)
 	if(down_button.UnClick(local_x, local_y)) DoDownButton();
 
 	//load fus?
-	if(is_only_selector || build_state == BUILDING_SELECT)
+	if(is_only_selector || build_state == BUILDING_SELECT || build_state == BUILDING_BUILDING)
 		load_fus = WithinPortrait(local_x, local_y);
 
 	if(x_ < x) return false;

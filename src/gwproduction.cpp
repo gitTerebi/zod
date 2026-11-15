@@ -645,8 +645,21 @@ bool GWProduction::UnClick(int x_, int y_)
 				full_selector.SetActive(false);
 				if(unit_selector.GetRefID() == full_selector.GetUnitSelectorRefID())
 				{
-					unit_selector.SetSelection(ot, oid);
-					DoOkButton();
+					if(state == BUILDING_BUILDING)
+					{
+						if(building_obj)
+						{
+							gflags.send_new_production = true;
+							gflags.pot = ot;
+							gflags.poid = oid;
+							gflags.pref_id = building_obj->GetRefID();
+						}
+					}
+					else
+					{
+						unit_selector.SetSelection(ot, oid);
+						DoOkButton();
+					}
 				}
 				if(queue_selector.GetRefID() == full_selector.GetUnitSelectorRefID())
 				{
