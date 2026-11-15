@@ -100,24 +100,7 @@ void ZPlayer::motion_event(ZPlayer *p, char *data, int size, int dummy)
 	// A right click keeps its normal cancel/order behavior. Once movement passes
 	// the click slop, it becomes a viewport drag and its release is consumed.
 	if(p->rbutton.down && p->rbutton.dragged)
-	{
-		int change_x = p->mouse_x - p->rbutton.x;
-		int change_y = p->mouse_y - p->rbutton.y;
-
-		if(!p->rbutton.started_over_hud && !p->rbutton.started_over_gui && (change_x || change_y))
-		{
-			int shift_x, shift_y;
-
-			p->zmap.GetViewShift(shift_x, shift_y);
-			p->zmap.SetViewShift(shift_x + change_x, shift_y + change_y);
-			p->do_focus_to = false;
-
-			p->rbutton.x = p->mouse_x;
-			p->rbutton.y = p->mouse_y;
-		}
-
 		return;
-	}
 
 	// Middle-button drag pans the viewport directly. The old SDL1 code warped the
 	// cursor back to the press point on every motion event; under SDL2/scaled
@@ -500,18 +483,8 @@ void ZPlayer::runclick_event(ZPlayer *p, char *data, int size, int dummy)
 	int change_x = p->mouse_x - p->rbutton.x;
 	int change_y = p->mouse_y - p->rbutton.y;
 
-	if(was_down && (was_dragged || abs(change_x) > CLICK_DRAG_SLOP || abs(change_y) > CLICK_DRAG_SLOP))
-	{
-		if(!p->rbutton.started_over_hud && !p->rbutton.started_over_gui)
-		{
-			int shift_x, shift_y;
-
-			p->zmap.GetViewShift(shift_x, shift_y);
-			p->zmap.SetViewShift(shift_x + change_x, shift_y + change_y);
-			p->do_focus_to = false;
-		}
+	if(was_down && (abs(change_x) > CLICK_DRAG_SLOP || abs(change_y) > CLICK_DRAG_SLOP))
 		was_dragged = true;
-	}
 
 	p->rbutton.down = false;
 	p->rbutton.dragged = false;

@@ -178,6 +178,9 @@ ZPlayer::ZPlayer() : ZClient()
 	right_down = false;
 	left_down = false;
 	up_down = false;
+	last_drag_scroll_time = 0;
+	drag_scroll_over_x = 0;
+	drag_scroll_over_y = 0;
 	down_down = false;
 	lctrl_down = false;
 	rctrl_down = false;
@@ -2525,8 +2528,35 @@ void ZPlayer::ProcessScroll()
 {
 	double the_time = current_time();
 	const double shift_speed = 400;
+	const double key_shift_speed = 1200;
+	const double drag_scroll_rate = 8;
 	double time_diff;
 	double the_shift;
+
+	if(graphics_loaded && rbutton.down && rbutton.dragged && !rbutton.started_over_hud && !rbutton.started_over_gui)
+	{
+		time_diff = the_time - last_drag_scroll_time;
+		if(time_diff > 0.1) time_diff = 0.1;
+
+		drag_scroll_over_x += (mouse_x - rbutton.x) * drag_scroll_rate * time_diff;
+		drag_scroll_over_y += (mouse_y - rbutton.y) * drag_scroll_rate * time_diff;
+
+		int move_x = (int)drag_scroll_over_x;
+		int move_y = (int)drag_scroll_over_y;
+
+		if(move_x || move_y)
+		{
+			int shift_x, shift_y;
+
+			zmap.GetViewShift(shift_x, shift_y);
+			zmap.SetViewShift(shift_x + move_x, shift_y + move_y);
+			drag_scroll_over_x -= move_x;
+			drag_scroll_over_y -= move_y;
+		}
+
+		do_focus_to = false;
+	}
+	last_drag_scroll_time = the_time;
 
 	//no scrolling when we are
 	//currently flying towards a location
@@ -2540,7 +2570,7 @@ void ZPlayer::ProcessScroll()
 	{
 		time_diff = the_time - last_vert_scroll_time;
 
-		the_shift = time_diff * shift_speed;
+		the_shift = time_diff * (DoKeyScrollUp() ? key_shift_speed : shift_speed);
 		the_shift += vert_scroll_over;
 
 		if(the_shift >= 1)
@@ -2554,7 +2584,7 @@ void ZPlayer::ProcessScroll()
 	{
 		time_diff = the_time - last_vert_scroll_time;
 
-		the_shift = time_diff * shift_speed;
+		the_shift = time_diff * (DoKeyScrollDown() ? key_shift_speed : shift_speed);
 		the_shift += vert_scroll_over;
 
 		if(the_shift >= 1)
@@ -2569,7 +2599,7 @@ void ZPlayer::ProcessScroll()
 	{
 		time_diff = the_time - last_horz_scroll_time;
 
-		the_shift = time_diff * shift_speed;
+		the_shift = time_diff * (DoKeyScrollRight() ? key_shift_speed : shift_speed);
 		the_shift += horz_scroll_over;
 
 
@@ -2585,7 +2615,7 @@ void ZPlayer::ProcessScroll()
 	{
 		time_diff = the_time - last_horz_scroll_time;
 
-		the_shift = time_diff * shift_speed;
+		the_shift = time_diff * (DoKeyScrollLeft() ? key_shift_speed : shift_speed);
 		the_shift += horz_scroll_over;
 
 		if(the_shift >= 1)

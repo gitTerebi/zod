@@ -436,6 +436,8 @@ class ZPlayer : public ZClient
 		bool ascii_down[ASCII_DOWN_MAX];
 		double last_vert_scroll_time, last_horz_scroll_time;
 		double vert_scroll_over, horz_scroll_over;
+		double last_drag_scroll_time;
+		double drag_scroll_over_x, drag_scroll_over_y;
 		bool collect_chat_message;
 		string chat_message;
 		int focus_to_x, focus_to_y;
