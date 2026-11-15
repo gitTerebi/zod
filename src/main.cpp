@@ -284,6 +284,16 @@ int run_server_thread(void *nothing)
 
 	if(starting_conditions.read_settings)
 		zserver.SetSettingsFilename(starting_conditions.settings_filename);
+	if(!starting_conditions.read_p_settings)
+	{
+		FILE *pfp = fopen("settings.txt", "r");
+		if(pfp)
+		{
+			fclose(pfp);
+			starting_conditions.read_p_settings = true;
+			starting_conditions.p_settings_filename = "settings.txt";
+		}
+	}
 	if(starting_conditions.read_p_settings)
 		zserver.SetPerpetualSettingsFilename(starting_conditions.p_settings_filename);
 
