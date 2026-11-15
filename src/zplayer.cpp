@@ -938,9 +938,13 @@ void ZPlayer::AutoZoomToFillMap()
 
 	view_min_zoom = fill;
 
-	if(view_zoom < view_min_zoom - 0.0001)
+	double want = zod_view_zoom;
+	if(want < view_min_zoom) want = view_min_zoom;
+	if(want > 3.0) want = 3.0;
+
+	if(fabs(want - view_zoom) >= 0.0001)
 	{
-		view_zoom = view_min_zoom;
+		view_zoom = want;
 		RebuildView((int)lround(base_w / view_zoom), (int)lround(base_h / view_zoom));
 	}
 }
@@ -961,6 +965,9 @@ void ZPlayer::ApplyZoom(double new_zoom)
 		view_zoom = new_zoom;
 		RebuildView((int)lround(base_w / view_zoom), (int)lround(base_h / view_zoom));
 		rebuilt = true;
+
+		zod_view_zoom = view_zoom;
+		ZPrefs_Save();
 	}
 
 	//always report the current level (even at the clamp) so it's easy to find

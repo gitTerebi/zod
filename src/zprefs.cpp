@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include <string>
 
 using namespace std;
@@ -22,6 +23,7 @@ double zod_game_speed = 1.0;
 //both touch and modern high-res displays); auto-capped per menu so nothing clips.
 double zod_menu_scale = 2.0;
 int zod_upscale_mode = 1;
+double zod_view_zoom = 1.0;
 
 //bot AI difficulty - default NORMAL keeps the original behavior (opt-in)
 int zod_bot_difficulty = BOT_DIFF_NORMAL;
@@ -86,6 +88,12 @@ void ZPrefs_Load()
 			else if(!strcmp(key, "voice_tenths")) zod_voice_volume = clamp_tenths(atoi(eq + 1));
 			else if(!strcmp(key, "game_speed")) zod_game_speed = atof(eq + 1);
 			else if(!strcmp(key, "upscale")) zod_upscale_mode = atoi(eq + 1);
+			else if(!strcmp(key, "view_zoom"))
+			{
+				zod_view_zoom = lround(atof(eq + 1) * 10.0) / 10.0;
+				if(zod_view_zoom < 0.7) zod_view_zoom = 0.7;
+				if(zod_view_zoom > 3.0) zod_view_zoom = 3.0;
+			}
 			else if(!strcmp(key, "menu_scale"))
 			{
 				zod_menu_scale = atof(eq + 1);
@@ -142,6 +150,7 @@ void ZPrefs_Save()
 	fprintf(fp, "game_speed=%g\n", zod_game_speed);
 	fprintf(fp, "menu_scale=%g\n", zod_menu_scale);
 	fprintf(fp, "upscale=%d\n", zod_upscale_mode);
+	fprintf(fp, "view_zoom=%g\n", zod_view_zoom);
 	fprintf(fp, "bot_difficulty=%d\n", zod_bot_difficulty);
 	fprintf(fp, "max_units_per_team=%d\n", zod_max_units_per_team);
 	if(zod_player_name.size()) fprintf(fp, "player_name=%s\n", zod_player_name.c_str());
