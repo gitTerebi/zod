@@ -169,7 +169,6 @@ ZPlayer::ZPlayer() : ZClient()
 	mouse_x = 0;
 	mouse_y = 0;
 	splash_fade = 255;
-	splash_dismissed = false;
 	player_name = "Player";
 	our_mode = PLAYER_MODE;
 	hover_object = NULL;
@@ -3112,16 +3111,10 @@ void ZPlayer::ProcessSDL()
 	
 	while(SDL_PollEvent(&event) && (ZVideo_ConvertEventCoords(&event), true))
 	{
-		//the splash auto-dismisses after a few seconds (see DoSplash); a
-		//click or key skips it early, and is swallowed so it doesn't leak
-		//into the game underneath
-		if(!splash_dismissed && splash_fade >= 5
-			&& (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_KEY_DOWN
-			    || event.type == SDL_EVENT_FINGER_DOWN))
-		{
-			if(graphics_loaded) splash_dismissed = true;
+		if(splash_screen.GetBaseSurface() && splash_fade >= 5
+			&& (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP
+			    || event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_FINGER_DOWN))
 			continue;
-		}
 
 		switch( event.type )
 	{
@@ -3299,10 +3292,6 @@ void ZPlayer::ProcessSDL()
 
 void ZPlayer::DoSplash()
 {
-	const float fade_per_second = 510; //full fade in ~0.5s once dismissed
-	static double last_time;
-	static bool did_init = false;
-
 	if(!splash_screen.GetBaseSurface()) return;
 
 	//draw?
@@ -3310,45 +3299,8 @@ void ZPlayer::DoSplash()
 	{
 		SDL_Rect to_rect;
 		
-		//auto-dismiss 3s after loading finishes (a click or key skips
-		//early). Fade advances per FRAME - the old code measured from the
-		//first frame ever, so the speed compounded.
-		if(graphics_loaded && !splash_dismissed)
-		{
-			const double splash_seconds = 3.0;
-			static double loaded_time = -1;
+		if(graphics_loaded) splash_fade = 0;
 
-			if(loaded_time < 0) loaded_time = current_time();
-			if(current_time() - loaded_time >= splash_seconds) splash_dismissed = true;
-		}
-
-		if(graphics_loaded && splash_dismissed)
-		{
-			if(!did_init)
-			{
-				last_time = current_time();
-				did_init = true;
-			}
-
-			double now = current_time();
-			splash_fade -= (float)(now - last_time) * fade_per_second;
-			last_time = now;
-			if(splash_fade < 0) splash_fade = 0;
-			
-			switch(sound_setting)
-			{
-			case SOUND_25: ZAudio_SetMusicVolume((80 / 4) * splash_fade / 255); break;
-			case SOUND_50: ZAudio_SetMusicVolume((80 / 2) * splash_fade / 255); break;
-			case SOUND_75: ZAudio_SetMusicVolume((80 * 3 / 4) * splash_fade / 255); break;
-			case SOUND_100: ZAudio_SetMusicVolume((80) * splash_fade / 255); break;
-			}
-			//ZAudio_SetMusicVolume((int)(128.0 * splash_fade / 255));
-
-			//if(splash_screen)
-			//SDL_SetAlpha(splash_screen,SDL_RLEACCEL | SDL_SRCALPHA,(Uint8)splash_fade);
-			splash_screen.SetAlpha(splash_fade);
-		}
-		
 		//render
 		//to_rect.x = (screen->w - splash_screen->w) >> 1;
 		//to_rect.y = (screen->h - splash_screen->h) >> 1;
@@ -3367,7 +3319,6 @@ void ZPlayer::DoSplash()
 		//#72: while assets are still loading on the gfx thread (Load_Graphics
 		//bumps loaded_percent across 80 items), draw a progress bar + percent over
 		//the splash so the wait shows real progress instead of a frozen screen.
-		//Gone once graphics_loaded - then the splash just lingers 3s and fades.
 		if(!graphics_loaded)
 		{
 			int pct = loaded_percent;
